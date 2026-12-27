@@ -1,0 +1,887 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>بوابة المبادرات الرئاسية - جنوب سيناء</title>
+
+  <!-- إعدادات PWA لملء الشاشة على الأندرويد والآيفون -->
+  <link rel="manifest" href="./manifest.json">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="المبادرات">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <link rel="icon" type="image/png" href="./icon-192.png">
+
+  <style>
+    :root {
+      --primary: #0f766e;
+      --primary-dark: #115e59;
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --danger: #dc2626;
+      --danger-bg: #fef2f2;
+      --danger-border: #fecaca;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Tahoma, Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; margin: 0; background: var(--bg); color: var(--text); }
+    body { padding-bottom: calc(44px + env(safe-area-inset-bottom)); overscroll-behavior-y: contain; }
+    .header {
+      background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+      color: #fff;
+      padding: calc(16px + env(safe-area-inset-top)) 16px 14px;
+      position: sticky; top: 0; z-index: 20;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.14);
+    }
+    .header h1 { margin: 0; font-size: 18px; }
+    .header-sub { font-size: 12px; opacity: .92; margin-top: 5px; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .hdr-actions { display: flex; gap: 6px; align-items: center; }
+    .logout-btn, .install-btn {
+      background: rgba(255,255,255,0.2); border: none; color: #fff;
+      padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .install-btn { background: #14b8a6; }
+    .offline-bar {
+      background: #991b1b; color: #fff; text-align: center; padding: 8px 12px;
+      font-size: 13px; font-weight: 700; display: none;
+    }
+    .container { max-width: 520px; margin: 14px auto; padding: 0 12px; }
+    .card { background: var(--card); border-radius: 14px; padding: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.06); margin-bottom: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; color: #334155; }
+    input, select, textarea {
+      width: 100%; padding: 11px 12px; border: 1.5px solid var(--border); border-radius: 10px;
+      font-size: 16px; background: #fff; margin-bottom: 12px; outline: none;
+    }
+    input::placeholder { color: #94a3b8; }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    .btn {
+      width: 100%; padding: 13px; border: none; border-radius: 11px; font-size: 16px; font-weight: 700;
+      background: var(--primary); color: #fff; cursor: pointer;
+    }
+    .btn:disabled { opacity: .55; cursor: not-allowed; }
+    .btn-auto {
+      width: 100%; padding: 11px 12px; border: 1.5px solid #0d9488; border-radius: 11px;
+      font-size: 14px; font-weight: 700; background: #f0fdfa; color: #0f766e; cursor: pointer;
+      margin-bottom: 12px; text-align: center;
+    }
+    .btn-auto:active { background: #ccfbf1; }
+    .btn-mini {
+      background: var(--danger); color: #fff; border: none; border-radius: 8px;
+      padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer; margin-top: 8px;
+    }
+    .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 14px; }
+    .tab {
+      background: #fff; border: 1.5px solid var(--border); border-radius: 10px; padding: 9px 4px;
+      font-size: 12px; font-weight: 700; color: var(--muted); cursor: pointer; text-align: center;
+    }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+    /* أقسام المستلزمات القابلة للفتح */
+    .acc-card {
+      border: 1.5px solid #e2e8f0; border-radius: 12px; margin-bottom: 10px; overflow: hidden; background: #fff;
+    }
+    .acc-head {
+      width: 100%; border: none; background: #f8fafc; padding: 12px 14px;
+      display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: right;
+    }
+    .acc-title { font-size: 14px; font-weight: 700; color: #0f172a; }
+    .acc-meta { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .acc-count {
+      background: #e2e8f0; color: #475569; font-size: 12px; font-weight: 700;
+      padding: 2px 8px; border-radius: 99px;
+    }
+    .acc-count.has-val { background: #0f766e; color: #fff; }
+    .acc-arrow { font-size: 14px; color: #64748b; transition: transform .2s; }
+    .acc-card.open .acc-arrow { transform: rotate(180deg); }
+    .acc-body { display: none; padding: 8px 12px 12px; border-top: 1px solid #e2e8f0; }
+    .acc-card.open .acc-body { display: block; }
+
+    .item-block { padding: 8px 0; border-bottom: 1px solid #f1f5f9; }
+    .item-block:last-child { border-bottom: none; padding-bottom: 0; }
+    .item-main { display: flex; align-items: center; gap: 8px; }
+    .item-name { flex: 1; font-size: 14px; font-weight: 600; color: #1e293b; line-height: 1.3; }
+    .manual-pill {
+      display: inline-block; background: #fef3c7; color: #92400e; font-size: 10px; font-weight: 700;
+      padding: 1px 6px; border-radius: 6px; margin-right: 4px; vertical-align: middle;
+    }
+    .disp-input {
+      width: 82px !important; margin-bottom: 0 !important; padding: 8px 6px !important;
+      text-align: center; font-weight: 700; font-size: 16px !important;
+    }
+    .extra-toggle {
+      background: #f1f5f9; border: 1px solid #cbd5e1; color: #475569; border-radius: 8px;
+      padding: 7px 8px; font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .extra-toggle.active { background: #fef2f2; border-color: #fca5a5; color: #b91c1c; }
+    .extra-box {
+      margin-top: 8px; padding: 10px; background: #f8fafc; border-radius: 10px; border: 1px dashed #cbd5e1;
+    }
+    .extra-box label { font-size: 12px; margin-bottom: 4px; }
+    .extra-box input { padding: 8px 10px; font-size: 14px; margin-bottom: 8px; }
+    .extra-box .last-input { margin-bottom: 0; }
+
+    .badge-info { background: #ccfbf1; color: #115e59; padding: 9px 12px; border-radius: 10px; font-size: 13px; margin-bottom: 12px; font-weight: 600; }
+    .alert-box {
+      background: var(--danger-bg); border: 1.5px solid var(--danger-border); color: #991b1b;
+      padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; margin-bottom: 12px; line-height: 1.5;
+    }
+    .toast {
+      position: fixed; bottom: calc(18px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 12px;
+      font-size: 14px; font-weight: 600; z-index: 99; display: none; max-width: 92%; text-align: center;
+      box-shadow: 0 6px 20px rgba(0,0,0,0.28); line-height: 1.4;
+    }
+    .toast.ok { background: #15803d; }
+    .toast.err { background: var(--danger); }
+    .hidden { display: none !important; }
+    .total-box { background: #f0fdfa; border: 1.5px solid #99f6e4; border-radius: 10px; padding: 10px; text-align: center; font-weight: 700; color: var(--primary-dark); margin: 12px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>بوابة المبادرات الرئاسية - جنوب سيناء</h1>
+    <div class="header-sub">
+      <span id="hdrFacility">تسجيل الدخول للمنشأة</span>
+      <div class="hdr-actions">
+        <button id="btnInstall" class="install-btn hidden" onclick="triggerInstall()">تثبيت التطبيق</button>
+        <button id="btnLogout" class="logout-btn hidden" onclick="logout()">تغيير المنشأة</button>
+      </div>
+    </div>
+  </div>
+  <div id="offlineBar" class="offline-bar">⚠️ لا يوجد اتصال بالإنترنت حالياً — لن يتم إرسال البيانات حتى يعود الاتصال</div>
+
+  <div class="container">
+    <!-- شاشة تسجيل الدخول -->
+    <div id="loginView" class="card">
+      <div id="loginErr" class="alert-box hidden"></div>
+      <label>اختاري المنشأة الصحية</label>
+      <select id="loginFacility"><option value="">جاري التحميل...</option></select>
+
+      <label>الرقم السري للمنشأة (4 أرقام)</label>
+      <input type="password" id="loginPin" inputmode="numeric" maxlength="6" placeholder="مثال: 1001">
+
+      <button class="btn" id="btnLogin" onclick="doLogin()">دخول</button>
+    </div>
+
+    <!-- شاشة التطبيق الرئيسية -->
+    <div id="appView" class="hidden">
+      <div class="tabs">
+        <button class="tab active" onclick="switchTab('att', this)">التردد اليومي</button>
+        <button class="tab" onclick="switchTab('cons', this)">الاستهلاك</button>
+        <button class="tab" onclick="switchTab('fit', this)">عينات الفيت</button>
+        <button class="tab" onclick="switchTab('fault', this)">بلاغ عطل</button>
+      </div>
+
+      <!-- 1) التردد اليومي -->
+      <div id="tab-att" class="card">
+        <label>التاريخ (اليوم الحالي فقط)</label>
+        <input type="date" id="attDate" onchange="onDateChange('attDate', 'attDateWarn', 'btnSaveAtt', 'att')">
+        <div id="attDateWarn" class="alert-box hidden"></div>
+        <div id="attLoadedMsg" class="badge-info hidden">تم تحميل بيان اليوم المسجل سابقاً — يمكنك تعديله وحفظه.</div>
+
+        <div class="grid-2">
+          <div><label>الأمراض المزمنة</label><input type="number" min="0" inputmode="numeric" id="fChronic" placeholder="0" oninput="calcAttTotal()"></div>
+          <div><label>الأم والجنين</label><input type="number" min="0" inputmode="numeric" id="fMaternal" placeholder="0" oninput="calcAttTotal()"></div>
+          <div><label>السمعيات</label><input type="number" min="0" inputmode="numeric" id="fHearing" placeholder="0" oninput="calcAttTotal()"></div>
+          <div><label>الأورام</label><input type="number" min="0" inputmode="numeric" id="fOncology" placeholder="0" oninput="calcAttTotal()"></div>
+          <div><label>صحة المرأة (أول مرة)</label><input type="number" min="0" inputmode="numeric" id="fWomenFirst" placeholder="0" oninput="calcAttTotal()"></div>
+          <div><label>صحة المرأة (دورية/عارضة)</label><input type="number" min="0" inputmode="numeric" id="fWomenFollow" placeholder="0" oninput="calcAttTotal()"></div>
+        </div>
+
+        <div id="marriageBox">
+          <label>فحص المقبلين على الزواج</label>
+          <input type="number" min="0" inputmode="numeric" id="fMarriage" placeholder="0" oninput="calcAttTotal()">
+        </div>
+
+        <label>ملاحظات (اختياري)</label>
+        <input type="text" id="attNotes" placeholder="أي ملاحظة عن اليوم...">
+
+        <div class="total-box">إجمالي تردد اليوم: <span id="attTotal">0</span> حالة</div>
+        <div id="attErr" class="alert-box hidden"></div>
+        <button class="btn" id="btnSaveAtt" onclick="submitAttendance()">حفظ وإرسال التردد اليومي</button>
+      </div>
+
+      <!-- 2) الاستهلاك اليومي (النسخة المبسطة) -->
+      <div id="tab-cons" class="card hidden">
+        <label>تاريخ الاستهلاك (اليوم الحالي فقط)</label>
+        <input type="date" id="consDate" onchange="onDateChange('consDate', 'consDateWarn', 'btnSaveCons', 'cons')">
+        <div id="consDateWarn" class="alert-box hidden"></div>
+        <div id="consLoadedMsg" class="badge-info hidden">تم تحميل استهلاك اليوم المسجل سابقاً — يمكنك التعديل أو الإضافة والحفظ.</div>
+
+        <button type="button" id="btnAutoMarriage" class="btn-auto hidden" onclick="autoFillMarriage()">
+          ⚡ تعبئة مستلزمات الزواج تلقائياً من تردد اليوم (بدون الشهادات)
+        </button>
+
+        <div id="consAccordion"></div>
+
+        <div class="total-box" id="consSummary">الأصناف المعبأة: 0 صنف | إجمالي المنصرف: 0</div>
+        <div id="consErr" class="alert-box hidden"></div>
+        <button class="btn" id="btnSaveCons" onclick="submitConsumption()">حفظ وإرسال الاستهلاك اليومي</button>
+      </div>
+
+      <!-- 3) عينات الفيت -->
+      <div id="tab-fit" class="card hidden">
+        <label>التاريخ (اليوم الحالي فقط)</label>
+        <input type="date" id="fitDate" onchange="onDateChange('fitDate', 'fitDateWarn', 'btnSaveFit', 'fit')">
+        <div id="fitDateWarn" class="alert-box hidden"></div>
+        <div id="fitLoadedMsg" class="badge-info hidden">تم تحميل حركة عينات الفيت المسجلة اليوم — يمكنك تعديلها وحفظها.</div>
+
+        <div class="grid-2">
+          <div><label>أنابيب سُلمت للمواطنين</label><input type="number" min="0" inputmode="numeric" id="fitDeliv" placeholder="0"></div>
+          <div><label>عينات استُلمت من المواطنين</label><input type="number" min="0" inputmode="numeric" id="fitRec" placeholder="0"></div>
+        </div>
+        <div class="grid-2">
+          <div><label>عينات سُلمت لمندوب الشحن</label><input type="number" min="0" inputmode="numeric" id="fitShip" placeholder="0"></div>
+          <div><label>تاريخ تسليم الشحن</label><input type="date" id="fitShipDate"></div>
+        </div>
+        <label>ملاحظات / اسم المندوب</label>
+        <input type="text" id="fitNotes" placeholder="اختياري">
+        <div id="fitErr" class="alert-box hidden"></div>
+        <button class="btn" id="btnSaveFit" onclick="submitFit()">حفظ حركة عينات الفيت</button>
+      </div>
+
+      <!-- 4) بلاغ عطل -->
+      <div id="tab-fault" class="card hidden">
+        <label>تاريخ البلاغ (اليوم الحالي فقط)</label>
+        <input type="date" id="faultDate" onchange="onDateChange('faultDate', 'faultDateWarn', 'btnSaveFault', '')">
+        <div id="faultDateWarn" class="alert-box hidden"></div>
+
+        <label>المبادرة</label>
+        <select id="faultInit"></select>
+        <label>وصف العطل</label>
+        <textarea id="faultDesc" rows="3" placeholder="مثال: طابعة الزواج لا تعمل / جهاز الدهون يحتاج صيانة"></textarea>
+        <label>ملاحظات إضافية (اختياري)</label>
+        <input type="text" id="faultNotes" placeholder="اختياري">
+        <div id="faultErr" class="alert-box hidden"></div>
+        <button class="btn" id="btnSaveFault" onclick="submitFault()">إرسال بلاغ العطل</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ============================================================
+    // مهم جداً: استبدل الرابط التالي برابط الـ Web App من Apps Script
+    // مثال: https://script.google.com/macros/s/AKfycb.../exec
+    // ============================================================
+    const API_URL = 'https://script.google.com/macros/s/AKfycbykXyDhphAzRhL6Fy5RSI-oJXPpse6FRrx2Xz4X1hEGAPaKn1EtQ6qmMfAyhSQyDn4V/exec';
+
+    const MARRIAGE_INIT = 'فحص المقبلين على الزواج';
+    let CONFIG = null;
+    let SESSION = { facility: '', pin: '', hasMarriage: true };
+    let CONS_GROUPS = [];
+    let LOADED_CONS_KEYS = {};
+    let toastTimer = null;
+    let deferredInstallPrompt = null;
+
+    // تسجيل Service Worker لملء الشاشة
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    // زر التثبيت المباشر على الأندرويد (Chrome)
+    window.addEventListener('beforeinstallprompt', e => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      document.getElementById('btnInstall').classList.remove('hidden');
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredInstallPrompt = null;
+      document.getElementById('btnInstall').classList.add('hidden');
+      showToast('تم تثبيت التطبيق على الشاشة الرئيسية بنجاح ✅', 'ok');
+    });
+
+    function triggerInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.finally(() => {
+        deferredInstallPrompt = null;
+        document.getElementById('btnInstall').classList.add('hidden');
+      });
+    }
+
+    function showToast(msg, type) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.className = 'toast ' + (type || '');
+      t.style.display = 'block';
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => { t.style.display = 'none'; }, 4500);
+    }
+
+    function setBoxError(boxId, msg) {
+      const el = document.getElementById(boxId);
+      if (!el) return;
+      if (msg) { el.textContent = msg; el.classList.remove('hidden'); }
+      else { el.textContent = ''; el.classList.add('hidden'); }
+    }
+
+    function updateOnlineBanner() {
+      document.getElementById('offlineBar').style.display = navigator.onLine ? 'none' : 'block';
+    }
+    window.addEventListener('online', updateOnlineBanner);
+    window.addEventListener('offline', updateOnlineBanner);
+
+    // استدعاء Apps Script عبر fetch (بدون أشرطة جوجل وبدون مشاكل CORS)
+    function callServer(fnName, args, opts) {
+      const btn = opts.btnId ? document.getElementById(opts.btnId) : null;
+      const errId = opts.errId || '';
+      setBoxError(errId, '');
+
+      if (!API_URL || API_URL.includes('PUT_YOUR_APPS_SCRIPT')) {
+        const msg = '⚙️ لم يتم ربط رابط Apps Script بعد — افتح ملف index.html وضع رابط Web App URL في متغير API_URL.';
+        setBoxError(errId, msg);
+        showToast(msg, 'err');
+        return;
+      }
+
+      if (!navigator.onLine) {
+        const msg = '❌ لا يوجد اتصال بالإنترنت — فشل الإرسال ولم يتم حفظ البيانات. تأكدي من الشبكة وحاولي مرة أخرى.';
+        setBoxError(errId, msg);
+        showToast(msg, 'err');
+        if (opts.onDone) opts.onDone();
+        return;
+      }
+
+      if (btn) { btn.disabled = true; btn.textContent = opts.loadingText || 'جاري الإرسال...'; }
+
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 20000);
+
+      fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: fnName, args: args || [] }),
+        redirect: 'follow',
+        signal: controller.signal
+      })
+        .then(res => {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(data => {
+          clearTimeout(timer);
+          if (btn) { btn.disabled = false; btn.textContent = opts.defaultText; }
+          if (opts.onSuccess) opts.onSuccess(data);
+        })
+        .catch(err => {
+          clearTimeout(timer);
+          if (btn) { btn.disabled = false; btn.textContent = opts.defaultText; }
+          const msg = err.name === 'AbortError'
+            ? '❌ فشل الإرسال بسبب ضعف أو انقطاع الإنترنت — لم يتم تأكيد حفظ البيانات، حاولي مرة أخرى.'
+            : '❌ فشل الاتصال بالخادم — تأكدي من الإنترنت ومن صحة رابط التطبيق وحاولي مرة أخرى.';
+          setBoxError(errId, msg);
+          showToast(msg, 'err');
+          if (opts.onDone) opts.onDone();
+        });
+    }
+
+    function numVal(id) {
+      const el = document.getElementById(id);
+      if (!el || el.value === '') return 0;
+      return Number(el.value) || 0;
+    }
+
+    function setNumInput(id, val) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const n = Number(val) || 0;
+      el.value = n > 0 ? n : '';
+    }
+
+    function onDateChange(inputId, warnId, btnId, reloadType) {
+      if (!CONFIG) return true;
+      const val = document.getElementById(inputId).value;
+      const warn = document.getElementById(warnId);
+      const btn = document.getElementById(btnId);
+
+      if (val !== CONFIG.today) {
+        const msg = val < CONFIG.today
+          ? '⛔ غير مسموح بتسجيل أو تعديل بيانات الأيام السابقة بعد انتهاء اليوم. للتعديل يرجى التواصل مع الإدارة.'
+          : '⛔ غير مسموح بتسجيل بيانات لتاريخ مستقبلي — متاح فقط تاريخ اليوم (' + CONFIG.today + ').';
+        warn.innerHTML = msg + `<br><button type="button" class="btn-mini" onclick="resetToToday('${inputId}','${warnId}','${btnId}','${reloadType}')">العودة لتاريخ اليوم (${CONFIG.today})</button>`;
+        warn.classList.remove('hidden');
+        btn.disabled = true;
+        showToast(msg, 'err');
+        if (reloadType === 'att') document.getElementById('attLoadedMsg').classList.add('hidden');
+        if (reloadType === 'cons') document.getElementById('consLoadedMsg').classList.add('hidden');
+        if (reloadType === 'fit') document.getElementById('fitLoadedMsg').classList.add('hidden');
+        return false;
+      }
+
+      warn.classList.add('hidden');
+      warn.innerHTML = '';
+      btn.disabled = false;
+      if (reloadType === 'att') loadExistingAttendance();
+      if (reloadType === 'cons') loadExistingConsumption();
+      if (reloadType === 'fit') loadExistingFit();
+      return true;
+    }
+
+    function resetToToday(inputId, warnId, btnId, reloadType) {
+      document.getElementById(inputId).value = CONFIG.today;
+      onDateChange(inputId, warnId, btnId, reloadType);
+    }
+
+    window.onload = function() {
+      updateOnlineBanner();
+      callServer('getAppConfig', [], {
+        errId: 'loginErr',
+        onSuccess: cfg => {
+          if (!cfg || !cfg.facilities) {
+            setBoxError('loginErr', '❌ تعذر قراءة إعدادات التطبيق من الخادم.');
+            return;
+          }
+          CONFIG = cfg;
+          const sel = document.getElementById('loginFacility');
+          sel.innerHTML = '<option value="">-- اختاري المنشأة --</option>' +
+            cfg.facilities.map(f => `<option value="${f.name}">${f.name}</option>`).join('');
+
+          ['attDate','consDate','fitDate','faultDate'].forEach(id => {
+            const el = document.getElementById(id);
+            el.value = cfg.today;
+            el.min = cfg.today;
+            el.max = cfg.today;
+          });
+          document.getElementById('fitShipDate').max = cfg.today;
+
+          const saved = localStorage.getItem('gs_session');
+          if (saved) {
+            try {
+              const s = JSON.parse(saved);
+              document.getElementById('loginFacility').value = s.facility;
+              document.getElementById('loginPin').value = s.pin;
+              doLogin(true);
+            } catch(e) {}
+          }
+        }
+      });
+    };
+
+    function doLogin(silent) {
+      const fac = document.getElementById('loginFacility').value;
+      const pin = document.getElementById('loginPin').value.trim();
+      if (!fac || !pin) {
+        if (!silent) showToast('برجاء اختيار المنشأة وكتابة الرقم السري', 'err');
+        return;
+      }
+      callServer('verifyLogin', [fac, pin], {
+        btnId: 'btnLogin', errId: 'loginErr',
+        loadingText: 'جاري التحقق...', defaultText: 'دخول',
+        onSuccess: res => {
+          if (!res.ok) {
+            if (!silent) { setBoxError('loginErr', res.message); showToast(res.message, 'err'); }
+            localStorage.removeItem('gs_session');
+            return;
+          }
+          SESSION = { facility: res.facility.name, pin: pin, hasMarriage: res.facility.hasMarriage };
+          localStorage.setItem('gs_session', JSON.stringify(SESSION));
+          enterApp();
+        }
+      });
+    }
+
+    function enterApp() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('appView').classList.remove('hidden');
+      document.getElementById('btnLogout').classList.remove('hidden');
+      document.getElementById('hdrFacility').textContent = SESSION.facility;
+
+      document.getElementById('marriageBox').classList.toggle('hidden', !SESSION.hasMarriage);
+      document.getElementById('btnAutoMarriage').classList.toggle('hidden', !SESSION.hasMarriage);
+
+      const inits = Object.keys(CONFIG.itemsByInitiative).filter(k =>
+        SESSION.hasMarriage || k !== MARRIAGE_INIT
+      );
+      document.getElementById('faultInit').innerHTML = inits.map(k => `<option value="${k}">${k}</option>`).join('');
+
+      buildConsumptionAccordion(inits);
+      loadExistingAttendance();
+      loadExistingConsumption();
+      loadExistingFit();
+    }
+
+    function logout() {
+      localStorage.removeItem('gs_session');
+      location.reload();
+    }
+
+    function switchTab(name, el) {
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      el.classList.add('active');
+      ['att','cons','fit','fault'].forEach(t => {
+        document.getElementById('tab-' + t).classList.toggle('hidden', t !== name);
+      });
+    }
+
+    // ================= 1) التردد اليومي =================
+    function calcAttTotal() {
+      const ids = ['fChronic','fMaternal','fHearing','fWomenFirst','fWomenFollow','fOncology'];
+      if (SESSION.hasMarriage) ids.push('fMarriage');
+      const sum = ids.reduce((a, id) => a + numVal(id), 0);
+      document.getElementById('attTotal').textContent = sum;
+    }
+
+    function loadExistingAttendance() {
+      const d = document.getElementById('attDate').value;
+      if (!d || !SESSION.facility || d !== CONFIG.today) return;
+      document.getElementById('attLoadedMsg').classList.add('hidden');
+
+      callServer('getAttendanceForDate', [SESSION.facility, SESSION.pin, d], {
+        errId: 'attErr',
+        onSuccess: res => {
+          if (res.ok && res.found) {
+            setNumInput('fChronic', res.data.chronic);
+            setNumInput('fMaternal', res.data.maternal);
+            setNumInput('fHearing', res.data.hearing);
+            setNumInput('fWomenFirst', res.data.womenFirst);
+            setNumInput('fWomenFollow', res.data.womenFollow);
+            setNumInput('fOncology', res.data.oncology);
+            setNumInput('fMarriage', res.data.marriage);
+            document.getElementById('attNotes').value = res.data.notes || '';
+            document.getElementById('attLoadedMsg').classList.remove('hidden');
+          } else {
+            ['fChronic','fMaternal','fHearing','fWomenFirst','fWomenFollow','fOncology','fMarriage']
+              .forEach(id => document.getElementById(id).value = '');
+            document.getElementById('attNotes').value = '';
+          }
+          calcAttTotal();
+        }
+      });
+    }
+
+    function submitAttendance() {
+      if (!onDateChange('attDate', 'attDateWarn', 'btnSaveAtt', '')) return;
+
+      const payload = {
+        facility: SESSION.facility, pin: SESSION.pin,
+        date: document.getElementById('attDate').value,
+        chronic: numVal('fChronic'),
+        maternal: numVal('fMaternal'),
+        hearing: numVal('fHearing'),
+        womenFirst: numVal('fWomenFirst'),
+        womenFollow: numVal('fWomenFollow'),
+        oncology: numVal('fOncology'),
+        marriage: SESSION.hasMarriage ? numVal('fMarriage') : 0,
+        notes: document.getElementById('attNotes').value.trim()
+      };
+      const maxVal = Math.max(payload.chronic, payload.maternal, payload.hearing, payload.womenFirst, payload.womenFollow, payload.oncology, payload.marriage);
+      if (maxVal > 150 && !confirm('تم إدخال رقم كبير (' + maxVal + '). هل أنتِ متأكدة من صحته؟')) return;
+
+      callServer('saveAttendance', [payload], {
+        btnId: 'btnSaveAtt', errId: 'attErr',
+        loadingText: 'جاري الحفظ...', defaultText: 'حفظ وإرسال التردد اليومي',
+        onSuccess: res => {
+          if (!res.ok) { setBoxError('attErr', '❌ ' + res.message); showToast('❌ ' + res.message, 'err'); return; }
+          showToast(res.message, 'ok');
+          document.getElementById('attLoadedMsg').classList.remove('hidden');
+        }
+      });
+    }
+
+    // ================= 2) الاستهلاك اليومي المبسط =================
+    function buildConsumptionAccordion(inits) {
+      CONS_GROUPS = inits.map(init => ({ init: init, items: CONFIG.itemsByInitiative[init] || [] }));
+      const container = document.getElementById('consAccordion');
+
+      container.innerHTML = CONS_GROUPS.map((g, gIdx) => {
+        const rowsHtml = g.items.map((item, iIdx) => {
+          const isCert = (g.init === MARRIAGE_INIT && item === 'الشهادات');
+          return `
+            <div class="item-block">
+              <div class="item-main">
+                <div class="item-name">
+                  ${item}${isCert ? '<span class="manual-pill">يدوي</span>' : ''}
+                </div>
+                <input type="number" min="0" inputmode="numeric" class="disp-input"
+                  id="c_disp_${gIdx}_${iIdx}" placeholder="0" oninput="updateConsSummary()">
+                <button type="button" class="extra-toggle" id="c_btn_${gIdx}_${iIdx}"
+                  onclick="toggleExtra(${gIdx},${iIdx})">+ تالف</button>
+              </div>
+              <div class="extra-box hidden" id="c_ext_${gIdx}_${iIdx}">
+                <div class="grid-2">
+                  <div>
+                    <label>التالف</label>
+                    <input type="number" min="0" inputmode="numeric" id="c_dmg_${gIdx}_${iIdx}" placeholder="0" oninput="updateConsSummary()">
+                  </div>
+                  <div>
+                    <label>عينة مكررة / إعادة</label>
+                    <input type="number" min="0" inputmode="numeric" id="c_rep_${gIdx}_${iIdx}" placeholder="0" oninput="updateConsSummary()">
+                  </div>
+                </div>
+                <label>ملاحظة (اختياري)</label>
+                <input type="text" class="last-input" id="c_note_${gIdx}_${iIdx}" placeholder="اختياري">
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        return `
+          <div class="acc-card" id="acc_${gIdx}">
+            <button type="button" class="acc-head" onclick="toggleAccordion(${gIdx})">
+              <span class="acc-title">${g.init}</span>
+              <span class="acc-meta">
+                <span class="acc-count" id="acc_cnt_${gIdx}">0</span>
+                <span class="acc-arrow">▾</span>
+              </span>
+            </button>
+            <div class="acc-body">${rowsHtml}</div>
+          </div>
+        `;
+      }).join('');
+
+      updateConsSummary();
+    }
+
+    function toggleAccordion(gIdx, forceOpen) {
+      const card = document.getElementById('acc_' + gIdx);
+      if (!card) return;
+      if (forceOpen === true) card.classList.add('open');
+      else card.classList.toggle('open');
+    }
+
+    function toggleExtra(gIdx, iIdx, forceOpen) {
+      const box = document.getElementById(`c_ext_${gIdx}_${iIdx}`);
+      const btn = document.getElementById(`c_btn_${gIdx}_${iIdx}`);
+      if (!box) return;
+      const openNow = forceOpen === true ? true : box.classList.contains('hidden');
+      box.classList.toggle('hidden', !openNow);
+      btn.classList.toggle('active', openNow);
+    }
+
+    function updateConsSummary() {
+      let totalItems = 0;
+      let totalDisp = 0;
+
+      CONS_GROUPS.forEach((g, gIdx) => {
+        let gCount = 0;
+        g.items.forEach((_, iIdx) => {
+          const disp = numVal(`c_disp_${gIdx}_${iIdx}`);
+          const dmg = numVal(`c_dmg_${gIdx}_${iIdx}`);
+          const rep = numVal(`c_rep_${gIdx}_${iIdx}`);
+          if (disp + dmg + rep > 0) {
+            gCount++;
+            totalItems++;
+            totalDisp += disp;
+          }
+          const btn = document.getElementById(`c_btn_${gIdx}_${iIdx}`);
+          if (btn && (dmg > 0 || rep > 0)) btn.classList.add('active');
+        });
+        const badge = document.getElementById('acc_cnt_' + gIdx);
+        if (badge) {
+          badge.textContent = gCount > 0 ? (gCount + ' صنف') : '0';
+          badge.classList.toggle('has-val', gCount > 0);
+        }
+      });
+
+      document.getElementById('consSummary').textContent =
+        `الأصناف المعبأة: ${totalItems} صنف | إجمالي المنصرف: ${totalDisp}`;
+    }
+
+    function loadExistingConsumption() {
+      const d = document.getElementById('consDate').value;
+      if (!d || !SESSION.facility || d !== CONFIG.today) return;
+      document.getElementById('consLoadedMsg').classList.add('hidden');
+      LOADED_CONS_KEYS = {};
+
+      callServer('getConsumptionForDate', [SESSION.facility, SESSION.pin, d], {
+        errId: 'consErr',
+        onSuccess: res => {
+          if (!res.ok) return;
+          const map = res.items || {};
+          CONS_GROUPS.forEach((g, gIdx) => {
+            g.items.forEach((item, iIdx) => {
+              const key = g.init + '||' + item;
+              const rec = map[key];
+              if (rec) {
+                LOADED_CONS_KEYS[key] = true;
+                setNumInput(`c_disp_${gIdx}_${iIdx}`, rec.dispensed);
+                setNumInput(`c_dmg_${gIdx}_${iIdx}`, rec.damaged);
+                setNumInput(`c_rep_${gIdx}_${iIdx}`, rec.repeat);
+                document.getElementById(`c_note_${gIdx}_${iIdx}`).value = rec.notes || '';
+                if (rec.damaged > 0 || rec.repeat > 0 || rec.notes) {
+                  toggleExtra(gIdx, iIdx, true);
+                }
+              } else {
+                document.getElementById(`c_disp_${gIdx}_${iIdx}`).value = '';
+                document.getElementById(`c_dmg_${gIdx}_${iIdx}`).value = '';
+                document.getElementById(`c_rep_${gIdx}_${iIdx}`).value = '';
+                document.getElementById(`c_note_${gIdx}_${iIdx}`).value = '';
+              }
+            });
+          });
+          if (res.found) document.getElementById('consLoadedMsg').classList.remove('hidden');
+          updateConsSummary();
+        }
+      });
+    }
+
+    function autoFillMarriage() {
+      if (!SESSION.hasMarriage) return;
+      const localCount = numVal('fMarriage');
+      if (localCount > 0) {
+        applyMarriageFill(localCount);
+        return;
+      }
+      callServer('getAttendanceForDate', [SESSION.facility, SESSION.pin, CONFIG.today], {
+        errId: 'consErr',
+        onSuccess: res => {
+          if (res.ok && res.found && res.data.marriage > 0) {
+            setNumInput('fMarriage', res.data.marriage);
+            calcAttTotal();
+            applyMarriageFill(res.data.marriage);
+          } else {
+            showToast('لا يوجد تردد مسجل لفحص الزواج اليوم بعد — سجلي حالات الزواج في التردد اليومي أولاً', 'err');
+          }
+        }
+      });
+    }
+
+    function applyMarriageFill(count) {
+      const mIdx = CONS_GROUPS.findIndex(g => g.init === MARRIAGE_INIT);
+      if (mIdx === -1) return;
+
+      let filled = 0;
+      CONS_GROUPS[mIdx].items.forEach((item, iIdx) => {
+        if (item === 'الشهادات') return;
+        document.getElementById(`c_disp_${mIdx}_${iIdx}`).value = count;
+        filled++;
+      });
+
+      toggleAccordion(mIdx, true);
+      updateConsSummary();
+      showToast(`تم تعبئة (${filled}) مستلزم للزواج بعدد (${count}) حالة — الشهادات تُدخل يدوياً ✅`, 'ok');
+    }
+
+    function submitConsumption() {
+      if (!onDateChange('consDate', 'consDateWarn', 'btnSaveCons', '')) return;
+
+      const itemsToSend = [];
+      let maxDisp = 0;
+
+      CONS_GROUPS.forEach((g, gIdx) => {
+        g.items.forEach((item, iIdx) => {
+          const disp = numVal(`c_disp_${gIdx}_${iIdx}`);
+          const dmg = numVal(`c_dmg_${gIdx}_${iIdx}`);
+          const rep = numVal(`c_rep_${gIdx}_${iIdx}`);
+          const note = document.getElementById(`c_note_${gIdx}_${iIdx}`).value.trim();
+          const key = g.init + '||' + item;
+
+          if (disp + dmg + rep > 0 || LOADED_CONS_KEYS[key]) {
+            if (disp > maxDisp) maxDisp = disp;
+            itemsToSend.push({
+              initiative: g.init,
+              item: item,
+              dispensed: disp,
+              damaged: dmg,
+              repeat: rep,
+              notes: note
+            });
+          }
+        });
+      });
+
+      if (itemsToSend.length === 0) {
+        showToast('برجاء إدخال كمية لصنف واحد على الأقل أولاً', 'err');
+        return;
+      }
+      if (maxDisp > 300 && !confirm('تم إدخال كمية منصرف كبيرة (' + maxDisp + '). هل أنتِ متأكدة من صحتها؟')) return;
+
+      callServer('saveConsumption', [{
+        facility: SESSION.facility,
+        pin: SESSION.pin,
+        date: document.getElementById('consDate').value,
+        items: itemsToSend
+      }], {
+        btnId: 'btnSaveCons', errId: 'consErr',
+        loadingText: 'جاري الحفظ...', defaultText: 'حفظ وإرسال الاستهلاك اليومي',
+        onSuccess: res => {
+          if (!res.ok) { setBoxError('consErr', '❌ ' + res.message); showToast('❌ ' + res.message, 'err'); return; }
+          showToast(res.message, 'ok');
+          itemsToSend.forEach(it => { LOADED_CONS_KEYS[it.initiative + '||' + it.item] = true; });
+          document.getElementById('consLoadedMsg').classList.remove('hidden');
+        }
+      });
+    }
+
+    // ================= 3) عينات الفيت =================
+    function loadExistingFit() {
+      const d = document.getElementById('fitDate').value;
+      if (!d || !SESSION.facility || d !== CONFIG.today) return;
+      document.getElementById('fitLoadedMsg').classList.add('hidden');
+
+      callServer('getFitForDate', [SESSION.facility, SESSION.pin, d], {
+        errId: 'fitErr',
+        onSuccess: res => {
+          if (res.ok && res.found) {
+            setNumInput('fitDeliv', res.data.delivered);
+            setNumInput('fitRec', res.data.received);
+            setNumInput('fitShip', res.data.shipped);
+            document.getElementById('fitShipDate').value = res.data.shipDate || '';
+            document.getElementById('fitNotes').value = res.data.notes || '';
+            document.getElementById('fitLoadedMsg').classList.remove('hidden');
+          } else {
+            ['fitDeliv','fitRec','fitShip','fitShipDate','fitNotes'].forEach(id => document.getElementById(id).value = '');
+          }
+        }
+      });
+    }
+
+    function submitFit() {
+      if (!onDateChange('fitDate', 'fitDateWarn', 'btnSaveFit', '')) return;
+
+      callServer('saveFit', [{
+        facility: SESSION.facility, pin: SESSION.pin,
+        date: document.getElementById('fitDate').value,
+        delivered: numVal('fitDeliv'),
+        received: numVal('fitRec'),
+        shipped: numVal('fitShip'),
+        shipDate: document.getElementById('fitShipDate').value,
+        notes: document.getElementById('fitNotes').value.trim()
+      }], {
+        btnId: 'btnSaveFit', errId: 'fitErr',
+        loadingText: 'جاري الحفظ...', defaultText: 'حفظ حركة عينات الفيت',
+        onSuccess: res => {
+          if (!res.ok) { setBoxError('fitErr', '❌ ' + res.message); showToast('❌ ' + res.message, 'err'); return; }
+          showToast(res.message, 'ok');
+          document.getElementById('fitLoadedMsg').classList.remove('hidden');
+        }
+      });
+    }
+
+    // ================= 4) بلاغ عطل =================
+    function submitFault() {
+      if (!onDateChange('faultDate', 'faultDateWarn', 'btnSaveFault', '')) return;
+      const desc = document.getElementById('faultDesc').value.trim();
+      if (!desc) { showToast('برجاء كتابة وصف العطل', 'err'); return; }
+
+      callServer('saveFault', [{
+        facility: SESSION.facility, pin: SESSION.pin,
+        date: document.getElementById('faultDate').value,
+        initiative: document.getElementById('faultInit').value,
+        description: desc,
+        notes: document.getElementById('faultNotes').value.trim()
+      }], {
+        btnId: 'btnSaveFault', errId: 'faultErr',
+        loadingText: 'جاري الإرسال...', defaultText: 'إرسال بلاغ العطل',
+        onSuccess: res => {
+          if (!res.ok) { setBoxError('faultErr', '❌ ' + res.message); showToast('❌ ' + res.message, 'err'); return; }
+          showToast(res.message, 'ok');
+          document.getElementById('faultDesc').value = '';
+          document.getElementById('faultNotes').value = '';
+        }
+      });
+    }
+  </script>
+</body>
+</html>
