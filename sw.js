@@ -1,5 +1,5 @@
-// Service Worker — بوابة المبادرات الرئاسية - جنوب سيناء (PWA v3.1)
-const CACHE_NAME = 'south-sinai-initiatives-v3.1';
+// Service Worker — بوابة المبادرات الرئاسية - جنوب سيناء (PWA v4.1)
+const CACHE_NAME = 'south-sinai-initiatives-v4.1';
 const APP_SHELL = [
   './',
   './index.html',
@@ -28,7 +28,7 @@ self.addEventListener('fetch', event => {
   const req = event.request;
   const url = new URL(req.url);
 
-  // لا تخزّن أبداً طلبات الـ API الخاصة بـ Google Apps Script
+  // لا تخزّن طلبات API الخاصة بـ Google Apps Script نهائياً
   if (
     req.method !== 'GET' ||
     url.hostname.includes('script.google.com') ||
@@ -37,7 +37,6 @@ self.addEventListener('fetch', event => {
     return;
   }
 
-  // Network-first لصفحة التطبيق مع الرجوع للكاش عند انقطاع الشبكة
   event.respondWith(
     fetch(req)
       .then(res => {
