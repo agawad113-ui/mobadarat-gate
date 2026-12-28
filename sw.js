@@ -1,49 +1,33 @@
-// Service Worker — بوابة المبادرات الرئاسية - جنوب سيناء (PWA v4.1)
-const CACHE_NAME = 'south-sinai-initiatives-v4.1';
-const APP_SHELL = [
+const CACHE_NAME = 'mobadarat-pwa-v1';
+const SHELL_FILES = [
   './',
   './index.html',
   './manifest.json',
   './icon-192.png',
-  './icon-512.png'
+  './icon-512.png',
+  './icon-maskable-512.png',
+  './apple-touch-icon.png'
 ];
 
-self.addEventListener('install', event => {
+self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then(cache => cache.addAll(APP_SHELL))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(SHELL_FILES))
   );
   self.skipWaiting();
 });
 
-self.addEventListener('activate', event => {
+self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
+    caches.keys().then((keys) =>
+      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
     )
   );
   self.clients.claim();
 });
 
-self.addEventListener('fetch', event => {
-  const req = event.request;
-  const url = new URL(req.url);
-
-  // لا تخزّن طلبات API الخاصة بـ Google Apps Script نهائياً
-  if (
-    req.method !== 'GET' ||
-    url.hostname.includes('script.google.com') ||
-    url.hostname.includes('googleusercontent.com')
-  ) {
-    return;
-  }
-
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
   event.respondWith(
-    fetch(req)
-      .then(res => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(req, copy));
-        return res;
-      })
-      .catch(() => caches.match(req).then(cached => cached || caches.match('./index.html')))
+    fetch(event.request).catch(() => caches.match(event.request))
   );
 });

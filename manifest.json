@@ -1,27 +1,33 @@
 {
   "name": "بوابة المبادرات الرئاسية - جنوب سيناء",
-  "short_name": "المبادرات",
-  "description": "بوابة المبادرات الرئاسية بجنوب سيناء — ملخص المنشأة، التردد اليومي، الاستهلاك، عينات الفيت، أذونات الاستلام، والأعطال",
-  "lang": "ar",
-  "dir": "rtl",
-  "start_url": "./index.html",
+  "short_name": "المبادرات الرئاسية",
+  "description": "تطبيق إدخال التردد والاستهلاك اليومي للمبادرات الرئاسية بجنوب سيناء",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
-  "background_color": "#0f766e",
-  "theme_color": "#0f766e",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#06605e",
+  "theme_color": "#06605e",
   "icons": [
     {
-      "src": "./icon-192.png",
+      "src": "icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "./icon-512.png",
+      "src": "icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
