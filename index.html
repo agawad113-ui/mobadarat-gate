@@ -242,11 +242,20 @@
     .ref-fields input { margin-bottom: 9px; }
     .ref-hint { font-size: 11px; color: #4338ca; margin-top: 2px; font-weight: 600; }
 
-    /* رفع صورة إذن الاستلام */
+    /* رفع صورة إذن الاستلام (كاميرا + معرض الموبايل) */
     .photo-box {
       border: 2px dashed var(--primary); background: var(--primary-soft); border-radius: 12px;
-      padding: 14px; text-align: center; margin-bottom: 12px; cursor: pointer;
+      padding: 13px; text-align: center; margin-bottom: 12px;
     }
+    .photo-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 8px; }
+    .photo-btn {
+      border: 1.5px solid var(--primary); border-radius: 10px; padding: 10px 8px;
+      font-size: 13px; font-weight: 800; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .photo-btn.cam { background: var(--primary); color: #fff; }
+    .photo-btn.gal { background: #fff; color: var(--primary-dark); }
+    .photo-btn:active { opacity: .88; }
     .photo-preview { max-width: 100%; max-height: 220px; border-radius: 10px; margin-top: 10px; border: 1px solid #cbd5e1; }
     .note-mini { font-size: 12px; color: var(--muted); background: #f8fafc; padding: 8px 10px; border-radius: 8px; margin-bottom: 8px; border-right: 3px solid var(--primary); }
     .badge-info { background: var(--primary-soft); color: var(--primary-dark); border: 1px solid var(--primary-border); padding: 9px 12px; border-radius: 10px; font-size: 12.5px; margin-bottom: 11px; font-weight: 700; }
@@ -274,7 +283,7 @@
     </div>
     <div class="header-sub">
       <span id="hdrFacility">تسجيل الدخول للمنشأة</span>
-      <span><span id="hdrDate"></span><span class="ver-badge">v4.2</span></span>
+      <span><span id="hdrDate"></span><span class="ver-badge">v4.3</span></span>
     </div>
   </div>
   <div id="offlineBar" class="offline-bar">⚠️ لا يوجد اتصال بالإنترنت حالياً — لن يتم إرسال البيانات حتى يعود الاتصال</div>
@@ -539,12 +548,16 @@
         </label>
 
         <label>صورة إذن الاستلام (إجباري 📷)</label>
-        <div class="photo-box" onclick="document.getElementById('recPhotoInput').click()">
-          <div style="font-size:14px;font-weight:800;color:#06605e">📷 اضغطي لتصوير إذن الاستلام</div>
-          <div id="recPhotoStatus" style="font-size:12px;color:#64748b;margin-top:4px">يتم ضغط الصورة تلقائياً لسرعة الرفع</div>
+        <div class="photo-box">
+          <div class="photo-actions">
+            <button type="button" class="photo-btn cam" onclick="document.getElementById('recPhotoCamera').click()">📷 تصوير بالكاميرا</button>
+            <button type="button" class="photo-btn gal" onclick="document.getElementById('recPhotoGallery').click()">🖼️ رفع من الموبايل</button>
+          </div>
+          <div id="recPhotoStatus" style="font-size:12px;color:#64748b;margin-top:4px">يمكنك التصوير مباشرة أو اختيار صورة من معرض الموبايل — يتم الضغط تلقائياً</div>
           <img id="recPhotoPreview" class="photo-preview hidden" alt="معاينة الإذن">
         </div>
-        <input type="file" id="recPhotoInput" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptPhoto(this)">
+        <input type="file" id="recPhotoCamera" accept="image/*" capture="environment" class="hidden" onchange="handleReceiptPhoto(this)">
+        <input type="file" id="recPhotoGallery" accept="image/*" class="hidden" onchange="handleReceiptPhoto(this)">
 
         <label>ملاحظات الإذن (اختياري)</label>
         <input type="text" id="recNotes" placeholder="مثال: رقم الإذن أو اسم المستلم...">
@@ -587,7 +600,7 @@
     // تسجيل Service Worker وتحديث التطبيق تلقائياً على موبايلات التمريض
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=4.2').then(reg => {
+        navigator.serviceWorker.register('./sw.js?v=4.3').then(reg => {
           try { reg.update(); } catch (e) {}
         }).catch(() => {});
       });
@@ -1580,6 +1593,15 @@
     function handleReceiptPhoto(input) {
       const file = input.files && input.files[0];
       if (!file) return;
+      if (file.type && file.type.indexOf('image/') !== 0) {
+        showToast('برجاء اختيار ملف صورة فقط (JPG أو PNG)', 'err');
+        input.value = '';
+        return;
+      }
+      const otherId = input.id === 'recPhotoCamera' ? 'recPhotoGallery' : 'recPhotoCamera';
+      const otherEl = document.getElementById(otherId);
+      if (otherEl) otherEl.value = '';
+
       document.getElementById('recPhotoStatus').textContent = 'جاري تجهيز وضغط الصورة...';
       const reader = new FileReader();
       reader.onload = function(ev) {
@@ -1596,7 +1618,14 @@
           const prev = document.getElementById('recPhotoPreview');
           prev.src = REC_PHOTO_B64;
           prev.classList.remove('hidden');
-          document.getElementById('recPhotoStatus').textContent = `تم إرفاق الصورة بنجاح ✅ (الحجم بعد الضغط: ${kb} كيلوبايت)`;
+          const srcLabel = input.id === 'recPhotoCamera' ? 'من الكاميرا' : 'من معرض الموبايل';
+          document.getElementById('recPhotoStatus').textContent = `تم إرفاق الصورة (${srcLabel}) بنجاح ✅ (الحجم بعد الضغط: ${kb} كيلوبايت)`;
+        };
+        img.onerror = function() {
+          REC_PHOTO_B64 = '';
+          document.getElementById('recPhotoPreview').classList.add('hidden');
+          document.getElementById('recPhotoStatus').textContent = 'تعذر قراءة الصورة — اختاري صورة واضحة أو صوّري بالكاميرا';
+          showToast('تعذر قراءة الصورة المختارة — يرجى تجربة صورة أخرى', 'err');
         };
         img.src = ev.target.result;
       };
@@ -1614,7 +1643,7 @@
         if (q > 0) items.push({ item: item, qty: q });
       });
       if (items.length === 0) { showToast('برجاء إدخال الكمية المستلمة لصنف واحد على الأقل', 'err'); return; }
-      if (!REC_PHOTO_B64) { showToast('تصوير وإرفاق إذن الاستلام إجباري قبل الحفظ 📷', 'err'); return; }
+      if (!REC_PHOTO_B64) { showToast('إرفاق صورة إذن الاستلام (بالكاميرا أو من الموبايل) إجباري قبل الحفظ 📷', 'err'); return; }
 
       callServer('saveSupplyReceipt', [{
         facility: SESSION.facility, pin: SESSION.pin,
@@ -1630,10 +1659,11 @@
           showToast(res.message, 'ok');
           renderReceiptItems();
           document.getElementById('recNotes').value = '';
-          document.getElementById('recPhotoInput').value = '';
+          document.getElementById('recPhotoCamera').value = '';
+          document.getElementById('recPhotoGallery').value = '';
           REC_PHOTO_B64 = '';
           document.getElementById('recPhotoPreview').classList.add('hidden');
-          document.getElementById('recPhotoStatus').textContent = 'يتم ضغط الصورة تلقائياً لسرعة الرفع';
+          document.getElementById('recPhotoStatus').textContent = 'يمكنك التصوير مباشرة أو اختيار صورة من معرض الموبايل — يتم الضغط تلقائياً';
         }
       });
     }
