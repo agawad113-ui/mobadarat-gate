@@ -221,6 +221,19 @@
     .toggle-row span { font-size: 13px; font-weight: 700; color: #1e293b; }
     .toggle-row input[type="checkbox"] { width: 20px; height: 20px; margin: 0; accent-color: var(--primary); flex-shrink: 0; }
 
+    /* قائمة الأعطال المفتوحة داخل تاب بلاغ عطل لمنع التكرار */
+    .open-faults-box {
+      background: #fff7ed; border: 1.5px solid #fdba74; border-radius: 11px;
+      padding: 10px 12px; margin-bottom: 12px;
+    }
+    .open-faults-title { font-size: 13px; font-weight: 800; color: #9a3412; margin-bottom: 6px; }
+    .open-fault-item {
+      font-size: 12px; color: #7c2d12; background: #fff; border: 1px solid #fed7aa;
+      border-radius: 8px; padding: 6px 8px; margin-bottom: 5px; line-height: 1.45;
+    }
+    .open-fault-item:last-of-type { margin-bottom: 6px; }
+    .open-faults-hint { font-size: 11px; color: #c2410c; font-weight: 700; }
+
     /* قسم صحة المرأة مشاكل الإدخال */
     .issues-box { background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 11px; padding: 10px 12px; margin-bottom: 11px; }
     .issues-box label { color: #92400e; }
@@ -283,7 +296,7 @@
     </div>
     <div class="header-sub">
       <span id="hdrFacility">تسجيل الدخول للمنشأة</span>
-      <span><span id="hdrDate"></span><span class="ver-badge">v4.3</span></span>
+      <span><span id="hdrDate"></span><span class="ver-badge">v4.6</span></span>
     </div>
   </div>
   <div id="offlineBar" class="offline-bar">⚠️ لا يوجد اتصال بالإنترنت حالياً — لن يتم إرسال البيانات حتى يعود الاتصال</div>
@@ -568,6 +581,8 @@
 
       <!-- 5) بلاغ عطل -->
       <div id="tab-fault" class="card hidden">
+        <div id="faultOpenListBox" class="open-faults-box hidden"></div>
+
         <label>تاريخ البلاغ (اليوم الحالي فقط)</label>
         <input type="date" id="faultDate" onchange="onDateChange('faultDate', 'faultDateWarn', 'btnSaveFault', '')">
         <div id="faultDateWarn" class="alert-box hidden"></div>
@@ -600,7 +615,7 @@
     // تسجيل Service Worker وتحديث التطبيق تلقائياً على موبايلات التمريض
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js?v=4.3').then(reg => {
+        navigator.serviceWorker.register('./sw.js?v=4.6').then(reg => {
           try { reg.update(); } catch (e) {}
         }).catch(() => {});
       });
@@ -620,6 +635,7 @@
     let CONS_GROUPS = [];
     let LOADED_CONS_KEYS = {};
     let FACILITY_BALANCES = {};
+    let OPEN_FAULTS_LIST = [];
     let HISTORY_CACHE = null;
     let CURRENT_SUM_SUB = 'overview';
     let REC_PHOTO_B64 = '';
@@ -1017,6 +1033,8 @@
           const faultPill = document.getElementById('sumOpenFaults');
           faultPill.textContent = res.openFaults > 0 ? (res.openFaults + ' عطل مفتوح') : '0 (الكل يعمل)';
           faultPill.className = res.openFaults > 0 ? 'pill-err' : 'pill-ok';
+          OPEN_FAULTS_LIST = Array.isArray(res.openFaultsList) ? res.openFaultsList : [];
+          renderOpenFaultsInTab();
 
           if (showNotify) showToast('تم تحديث مؤشرات وأرصدة المنشأة ✅', 'ok');
         }
@@ -1669,6 +1687,24 @@
     }
 
     // ================= 5) بلاغ عطل =================
+    function renderOpenFaultsInTab() {
+      const box = document.getElementById('faultOpenListBox');
+      if (!box) return;
+      if (!OPEN_FAULTS_LIST || OPEN_FAULTS_LIST.length === 0) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+      const itemsHtml = OPEN_FAULTS_LIST.map(f =>
+        `<div class="open-fault-item">• <b>${escHtml(f.initiative)}</b> (${escHtml(f.date || 'مفتوح')}): ${escHtml(f.description)}</div>`
+      ).join('');
+      box.innerHTML = `
+        <div class="open-faults-title">⚠️ أعطال مفتوحة مسجّلة بالفعل لمنشأتك (${OPEN_FAULTS_LIST.length}):</div>
+        ${itemsHtml}
+        <div class="open-faults-hint">يرجى عدم تكرار بلاغ لنفس العطل الموجود أعلاه — ارفعي بلاغاً جديداً فقط إذا كان عطلاً مختلفاً.</div>`;
+      box.classList.remove('hidden');
+    }
+
     function submitFault() {
       if (!onDateChange('faultDate', 'faultDateWarn', 'btnSaveFault', '')) return;
       const desc = document.getElementById('faultDesc').value.trim();
@@ -1688,6 +1724,7 @@
           showToast(res.message, 'ok');
           document.getElementById('faultDesc').value = '';
           document.getElementById('faultNotes').value = '';
+          loadFacilitySummary(false);
         }
       });
     }

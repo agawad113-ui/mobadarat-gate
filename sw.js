@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ss-initiatives-v4.3';
+const CACHE_NAME = 'ss-initiatives-v4.6';
 
 self.addEventListener('install', event => {
   self.skipWaiting();
